@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f9d6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Family Health Home</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏡</text></svg>">
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f7f4;
+    --surface: #ffffff;
+    --surface-2: #eef2ee;
+    --text: #1c211e;
+    --text-2: #5d6661;
+    --border: #dde3de;
+    --green: #1f9d6b;
+    --green-soft: #e1f4ea;
+    --orange: #e8622a;
+    --orange-soft: #fdebe2;
+    --blue: #257de0;
+    --gold: #e0a100;
+    --grid: #e6ebe7;
+    --shadow: 0 1px 2px rgba(0,0,0,.05), 0 4px 16px rgba(0,0,0,.05);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --bg: #121513;
+      --surface: #1b1f1d;
+      --surface-2: #242a27;
+      --text: #eef2ef;
+      --text-2: #a2aca6;
+      --border: #2f3633;
+      --green: #2fbf86;
+      --green-soft: #183327;
+      --orange: #f2763f;
+      --orange-soft: #3a2419;
+      --blue: #338ced;
+      --gold: #f0b429;
+      --grid: #2a302d;
+      --shadow: none;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  a { color: inherit; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  h1, h2, h3 { line-height: 1.2; margin: 0; }
+  h1 { font-size: 1.6rem; }
+  h2 { font-size: 1.15rem; }
+  h3 { font-size: 1rem; }
+  p { margin: 0; }
+
+  /* ---------- Layout ---------- */
+  .top {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .top-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 10px 16px; }
+  .brand { font-weight: 700; font-size: 1.05rem; text-decoration: none; white-space: nowrap; }
+  nav.tabs { display: flex; gap: 4px; margin-left: auto; }
+  nav.tabs a {
+    text-decoration: none; padding: 8px 14px; border-radius: 999px; color: var(--text-2);
+    display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: .95rem;
+  }
+  nav.tabs a[aria-current="page"] { background: var(--surface-2); color: var(--text); }
+  @media (max-width: 640px) {
+    .top-inner { justify-content: center; }
+    nav.tabs {
+      position: fixed; left: 0; right: 0; bottom: 0; margin: 0; justify-content: space-around;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    }
+    nav.tabs a { flex-direction: column; gap: 0; font-size: .75rem; padding: 4px 10px; border-radius: 12px; }
+    nav.tabs a .ico { font-size: 1.35rem; }
+  }
+  @media (min-width: 641px) { body { padding-bottom: 32px; } }
+
+  main { max-width: 960px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+  .grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+  .card > h2 { margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+  .muted { color: var(--text-2); }
+  .small { font-size: .88rem; }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .spacer { flex: 1; }
+
+  /* ---------- Hero ---------- */
+  .hero { border-radius: var(--radius); padding: 22px; display: flex; gap: 18px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+  .hero.kitchen { background: var(--green-soft); }
+  .hero.fitness { background: var(--orange-soft); }
+  .hero.home { background: linear-gradient(135deg, var(--green-soft), var(--orange-soft)); }
+  .hero p { margin-top: 6px; max-width: 52ch; }
+  .note { margin-top: 12px; padding: 10px 14px; background: var(--surface); border-radius: 12px; font-style: italic; border-left: 4px solid var(--accent, var(--green)); }
+
+  /* ---------- Progress ring ---------- */
+  .ring {
+    --p: 0; --c: var(--green); --size: 112px;
+    width: var(--size); height: var(--size); border-radius: 50%; flex: none;
+    background: conic-gradient(var(--c) calc(var(--p) * 1%), var(--surface-2) 0);
+    display: grid; place-items: center; position: relative;
+  }
+  .ring::before { content: ""; position: absolute; inset: 11px; border-radius: 50%; background: var(--surface); }
+  .ring span { position: relative; font-weight: 800; font-size: 1.5rem; }
+  .ring small { display: block; font-size: .7rem; font-weight: 600; color: var(--text-2); text-align: center; }
+
+  /* ---------- Stats ---------- */
+  .stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .stat .v { font-size: 1.6rem; font-weight: 800; }
+  .stat .l { font-size: .82rem; color: var(--text-2); }
+
+  /* ---------- Checklists ---------- */
+  ul.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  ul.checks li { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+  ul.checks li.done { background: var(--surface-2); }
+  .check-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; }
+  .check-row label { display: flex; align-items: center; gap: 12px; flex: 1; cursor: pointer; min-height: 32px; }
+  .check-row input[type=checkbox] { width: 26px; height: 26px; accent-color: var(--accent, var(--green)); flex: none; cursor: pointer; }
+  li.done .txt { text-decoration: line-through; text-decoration-color: var(--text-2); color: var(--text-2); }
+  .detail { display: block; font-size: .85rem; color: var(--text-2); }
+  .why { padding: 0 12px 12px 50px; font-size: .9rem; color: var(--text-2); }
+  .group-title { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-2); font-weight: 700; margin: 14px 0 8px; }
+  .group-title:first-of-type { margin-top: 0; }
+
+  /* ---------- Buttons & forms ---------- */
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 10px;
+    padding: 8px 14px; cursor: pointer; font-weight: 600;
+  }
+  .btn:hover { background: var(--surface-2); }
+  .btn.primary { background: var(--accent, var(--green)); border-color: transparent; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.07); }
+  .btn.ghost { border-color: transparent; background: transparent; color: var(--text-2); padding: 6px 10px; }
+  .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn.danger { color: #c62828; }
+  .btn.round { width: 44px; height: 44px; border-radius: 50%; padding: 0; font-size: 1.3rem; }
+  input[type=text], input[type=number], input[type=date], select, textarea {
+    border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 8px 12px; min-width: 0;
+  }
+  textarea { width: 100%; resize: vertical; }
+  .field { display: grid; gap: 4px; }
+  .field > span { font-size: .85rem; font-weight: 600; color: var(--text-2); }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* ---------- Progress bar ---------- */
+  .bar { height: 12px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .bar > i { display: block; height: 100%; background: var(--accent, var(--green)); border-radius: 999px; transition: width .4s; }
+
+  /* ---------- Water ---------- */
+  .water-row { flex-wrap: nowrap; }
+  .glasses { display: grid; grid-template-columns: repeat(4, auto); gap: 2px 6px; justify-content: center; font-size: 1.35rem; flex: 1; }
+  .glasses span { opacity: .25; transition: opacity .2s; }
+  .glasses span.on { opacity: 1; }
+
+  /* ---------- Timer ---------- */
+  .timer-face { font-size: 3rem; font-weight: 800; font-variant-numeric: tabular-nums; text-align: center; letter-spacing: .02em; }
+  .timer-label { text-align: center; color: var(--text-2); min-height: 1.5em; }
+
+  /* ---------- Badges ---------- */
+  .badges { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+  .badge { text-align: center; padding: 12px 8px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+  .badge .e { font-size: 2rem; display: block; }
+  .badge b { display: block; font-size: .9rem; }
+  .badge small { color: var(--text-2); font-size: .75rem; }
+  .badge.locked { opacity: .45; filter: grayscale(1); }
+
+  /* ---------- Charts ---------- */
+  .chart { position: relative; }
+  .chart svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .chart text { fill: var(--text-2); font-size: 12px; }
+  .chart .grid line { stroke: var(--grid); stroke-width: 1; }
+  .tooltip {
+    position: fixed; z-index: 50; pointer-events: none; background: var(--text); color: var(--bg);
+    padding: 6px 10px; border-radius: 8px; font-size: .85rem; box-shadow: 0 4px 12px rgba(0,0,0,.2); white-space: nowrap;
+    transform: translate(-50%, calc(-100% - 12px));
+  }
+  details.table-view { margin-top: 8px; font-size: .85rem; }
+  details.table-view summary { cursor: pointer; color: var(--text-2); }
+  details.table-view table { border-collapse: collapse; margin-top: 6px; }
+  details.table-view td, details.table-view th { padding: 3px 12px 3px 0; text-align: left; }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+    background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 14px; z-index: 60;
+    font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: calc(100vw - 32px); text-align: center;
+    animation: pop .3s ease-out;
+  }
+  @keyframes pop { from { transform: translate(-50%, 20px); opacity: 0; } }
+
+  /* ---------- Home cards ---------- */
+  .person { display: flex; gap: 16px; align-items: center; text-decoration: none; }
+  .person .ring { --size: 92px; }
+  .person .ring span { font-size: 1.2rem; }
+  .quote { font-size: 1.1rem; font-style: italic; }
+
+  .kitchen-page { --accent: var(--green); }
+  .fitness-page { --accent: var(--orange); }
+  ul.plain { margin: 0; padding-left: 1.2em; }
+  .editor li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+  .editor ul { list-style: none; margin: 0; padding: 0; }
+  .editor li span { flex: 1; }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#home">🏡 Family Health Home</a>
+    <nav class="tabs" aria-label="Main">
+      <a href="#home"><span class="ico" aria-hidden="true">🏠</span><span>Home</span></a>
+      <a href="#kitchen"><span class="ico" aria-hidden="true">🍳</span><span>Kitchen</span></a>
+      <a href="#fitness"><span class="ico" aria-hidden="true">💪</span><span>Fitness</span></a>
+      <a href="#settings"><span class="ico" aria-hidden="true">⚙️</span><span>Settings</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+<div id="tooltip" class="tooltip" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   Content: kitchen checklist, workouts, habits, tips, quotes
+   ===================================================================== */
+
+const KITCHEN_GROUPS = ["Before cooking", "Preparing food", "Cooking & storing", "After cooking"];
+
+const DEFAULT_KITCHEN = [
+  { id: "k1",  group: "Before cooking", text: "Wash hands with soap for 20 seconds",
+    tip: "Hands carry germs from phones, money and raw meat. Soap plus 20 seconds of scrubbing (sing \"Happy Birthday\" twice) removes most of them. Include the backs of hands, between fingers and under nails." },
+  { id: "k2",  group: "Before cooking", text: "Tie hair back and wear a clean apron",
+    tip: "Keeps hair and dirt from clothes out of the food." },
+  { id: "k3",  group: "Before cooking", text: "Wipe counter and stove with soap and a clean cloth",
+    tip: "Crumbs and spills from yesterday attract insects and bacteria. Start every meal on a clean surface." },
+  { id: "k4",  group: "Before cooking", text: "Use a fresh, dry dish towel today",
+    tip: "Damp towels grow bacteria very quickly. Swap in a clean one every day and wash the used ones in hot water." },
+  { id: "k5",  group: "Preparing food", text: "Wash vegetables and fruit under running water",
+    tip: "Rub them with your hands or a brush under running water. Soak leafy greens, swish them, then rinse again, because soil hides between the leaves. No soap needed." },
+  { id: "k6",  group: "Preparing food", text: "Separate cutting boards: one for raw meat, one for vegetables",
+    tip: "Raw meat juices can carry Salmonella and E. coli. Using one board for both moves those germs onto food that won't be cooked. Mark them, e.g. red for meat, green for vegetables." },
+  { id: "k7",  group: "Preparing food", text: "Wash hands again after touching raw meat, fish or eggs",
+    tip: "Otherwise germs travel from your hands to the salt jar, the fridge handle and everything else you touch." },
+  { id: "k8",  group: "Preparing food", text: "Thaw frozen meat in the fridge, not on the counter",
+    tip: "Meat left out at room temperature warms up on the outside while still frozen inside, which is exactly when bacteria grow fastest." },
+  { id: "k9",  group: "Cooking & storing", text: "Cook meat, chicken and eggs all the way through",
+    tip: "Chicken should have no pink inside and clear juices. With a thermometer: 75°C / 165°F for chicken, 71°C / 160°F for minced meat." },
+  { id: "k10", group: "Cooking & storing", text: "Taste with a clean spoon every time",
+    tip: "Putting a used spoon back into the pot adds mouth bacteria to the whole family's food." },
+  { id: "k11", group: "Cooking & storing", text: "Put leftovers in the fridge within 2 hours, covered",
+    tip: "Bacteria multiply fast between 5°C and 60°C. Cover leftovers and refrigerate within 2 hours, and eat them within 3 days." },
+  { id: "k12", group: "After cooking", text: "Wash dishes with hot water and dish soap, then rinse well",
+    tip: "Hot soapy water lifts grease where germs hide. Rinse until there's no soap film, because leftover soap can upset the stomach." },
+  { id: "k13", group: "After cooking", text: "Let dishes dry fully on a rack before putting them away",
+    tip: "Stacking wet dishes traps moisture, and moisture lets bacteria grow. Air drying is cleaner than wiping with a used towel." },
+  { id: "k14", group: "After cooking", text: "Rinse and dry the sponge (replace every 1–2 weeks)",
+    tip: "Kitchen sponges are among the dirtiest things in a home. Squeeze them out, let them dry, and replace them often." },
+  { id: "k15", group: "After cooking", text: "Clean the sink and take out the food trash",
+    tip: "Food scraps in the sink and bin attract cockroaches and flies, which spread germs onto clean surfaces." }
+];
+
+const KITCHEN_TIPS = [
+  "The fridge should be at 4°C (40°F) or colder. A cheap fridge thermometer helps.",
+  "Wash the tops of cans before opening them. They've been sitting in warehouses and shops.",
+  "Change the dish cloth every day. A fresh cloth is the easiest win in the kitchen.",
+  "Never put cooked food back on a plate that held raw meat.",
+  "When in doubt, throw it out. Smelling food isn't a reliable test for bacteria.",
+  "Clean the fridge shelves once a week and throw out anything expired.",
+  "Soak cutting boards in hot water with a little vinegar or bleach once a week.",
+  "Store raw meat on the bottom shelf of the fridge so it can't drip onto other food.",
+  "Wash reusable shopping bags. They carry raw meat and vegetables from the market.",
+  "Keep a small bottle of hand soap right next to the stove so washing is easy.",
+  "Rice left at room temperature can make people sick. Refrigerate it within an hour.",
+  "Clean the microwave inside: heat a bowl of water with lemon for 3 minutes, then wipe."
+];
+
+// Workouts by weekday (0 = Sunday). Beginner-friendly and low impact on the joints.
+const WORKOUTS = {
+  1: { title: "Walk & Strength", items: [
+    { id: "w1", name: "Warm-up: march in place", detail: "3 minutes, swing your arms", secs: 180 },
+    { id: "w2", name: "Brisk walk", detail: "30 minutes, fast enough that talking is a bit harder", secs: 1800 },
+    { id: "w3", name: "Squats", detail: "2 sets of 10. Sit back like there's a chair behind you" },
+    { id: "w4", name: "Wall push-ups", detail: "2 sets of 10" },
+    { id: "w5", name: "Plank", detail: "2 × 20 seconds, on your knees is fine", secs: 20 },
+    { id: "w6", name: "Stretch", detail: "5 minutes: legs, back, shoulders", secs: 300 } ] },
+  2: { title: "Cardio Fun", items: [
+    { id: "w1", name: "Warm-up: march in place", detail: "3 minutes", secs: 180 },
+    { id: "w2", name: "Dance or follow a cardio video", detail: "20 minutes. Pick music you love!", secs: 1200 },
+    { id: "w3", name: "Step-ups on a stair", detail: "2 sets of 10 per leg" },
+    { id: "w4", name: "Jumping jacks (or step-jacks)", detail: "3 sets of 20" },
+    { id: "w5", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+  3: { title: "Walk & Core", items: [
+    { id: "w1", name: "Brisk walk", detail: "30 minutes", secs: 1800 },
+    { id: "w2", name: "Glute bridges", detail: "2 sets of 12" },
+    { id: "w3", name: "Bird-dog", detail: "2 sets of 8 each side, slow and steady" },
+    { id: "w4", name: "Dead bug", detail: "2 sets of 8 each side" },
+    { id: "w5", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+  4: { title: "Stairs & Strength", items: [
+    { id: "w1", name: "Warm-up: march in place", detail: "3 minutes", secs: 180 },
+    { id: "w2", name: "Stairs up and down", detail: "10 minutes at your own pace", secs: 600 },
+    { id: "w3", name: "Lunges", detail: "2 sets of 8 per leg (hold a wall if needed)" },
+    { id: "w4", name: "Knee push-ups", detail: "2 sets of 8" },
+    { id: "w5", name: "Wall sit", detail: "2 × 20 seconds", secs: 20 },
+    { id: "w6", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+  5: { title: "Long Walk", items: [
+    { id: "w1", name: "Brisk walk", detail: "40 minutes. Try a new route!", secs: 2400 },
+    { id: "w2", name: "Squats", detail: "3 sets of 10" },
+    { id: "w3", name: "Plank", detail: "3 × 20 seconds", secs: 20 },
+    { id: "w4", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+  6: { title: "Active Fun Day", items: [
+    { id: "w1", name: "45 minutes of a sport you enjoy", detail: "Basketball, football, cycling, swimming, badminton…", secs: 2700 },
+    { id: "w2", name: "Stretch", detail: "10 minutes", secs: 600 } ] },
+  0: { title: "Recovery Day", items: [
+    { id: "w1", name: "Easy walk", detail: "20 minutes, relaxed", secs: 1200 },
+    { id: "w2", name: "Full-body stretch", detail: "10 minutes", secs: 600 },
+    { id: "w3", name: "Set one goal for next week", detail: "Write it down or tell someone" } ] }
+};
+
+const HABITS = [
+  { id: "h1", text: "No soda or sugary drinks today", emoji: "🥤" },
+  { id: "h2", text: "Vegetables with lunch and dinner", emoji: "🥦" },
+  { id: "h3", text: "No snacks after 8 pm", emoji: "🌙" },
+  { id: "h4", text: "Ate slowly, stopped when full", emoji: "🍽️" },
+  { id: "h5", text: "Slept 8+ hours last night", emoji: "😴" }
+];
+const WATER_GOAL = 8;
+
+const QUOTES = [
+  "Small steps every day add up to big changes.",
+  "You don't have to be extreme, just consistent.",
+  "The only bad workout is the one that didn't happen.",
+  "Strong is built one day at a time.",
+  "Progress, not perfection.",
+  "Your future self is cheering for you right now.",
+  "Every walk counts. Every glass of water counts. You count.",
+  "Discipline is choosing what you want most over what you want now.",
+  "It's not about being the best. It's about being better than yesterday.",
+  "Sweat now, smile later.",
+  "The hardest part is starting. You've got this!",
+  "Champions keep playing until they get it right.",
+  "Believe you can and you're halfway there.",
+  "Fall down seven times, stand up eight."
+];
+
+const LEVELS = ["Starter", "Mover", "Go-Getter", "Warrior", "Athlete", "Champion", "Legend", "Superhero"];
+const POINTS_PER_LEVEL = 300;
+
+/* =====================================================================
+   Storage
+   ===================================================================== */
+
+const STORE_KEY = "family-health-home-v1";
+
+function freshState() {
+  return {
+    settings: {
+      momName: "Mom",
+      brotherName: "Brother",
+      unit: "kg",
+      goalWeight: null,
+      momNote: "Thank you for cooking for us every day, Mom. A clean kitchen keeps all of us healthy! ❤️",
+      brotherNote: "We're proud of you for every workout. Keep going, we believe in you! 💪",
+      kitchenItems: DEFAULT_KITCHEN.map(i => ({ ...i }))
+    },
+    kitchen: {},   // "YYYY-MM-DD" -> { itemId: true }
+    fitness: {},   // "YYYY-MM-DD" -> { ex: {id:true}, habits: {id:true}, water: n }
+    weights: []    // [{ date: "YYYY-MM-DD", value: number }]
+  };
+}
+
+function loadState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY));
+    if (raw && typeof raw === "object") {
+      const f = freshState();
+      return {
+        settings: { ...f.settings, ...(raw.settings || {}) },
+        kitchen: raw.kitchen || {},
+        fitness: raw.fitness || {},
+        weights: Array.isArray(raw.weights) ? raw.weights : []
+      };
+    }
+  } catch (e) { /* fall through */ }
+  return freshState();
+}
+
+let state = loadState();
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = n => String(n).padStart(2, "0");
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseKey = k => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const dayIndex = d => Math.floor(d.getTime() / 864e5 + 0.5);       // stable index for "tip of the day"
+const fmtDay = d => d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+const fmtShort = d => d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+const round1 = n => Math.round(n * 10) / 10;
+const pct = x => Math.round(x * 100);
+
+function kitchenScore(d) {
+  const rec = state.kitchen[dayKey(d)] || {};
+  const items = state.settings.kitchenItems;
+  if (!items.length) return 0;
+  return items.filter(i => rec[i.id]).length / items.length;
+}
+
+function fitnessRec(d) { return state.fitness[dayKey(d)] || { ex: {}, habits: {}, water: 0 }; }
+function workoutFor(d) { return WORKOUTS[d.getDay()]; }
+function fitnessScore(d) {
+  const w = workoutFor(d), rec = fitnessRec(d);
+  return w.items.filter(i => rec.ex && rec.ex[i.id]).length / w.items.length;
+}
+
+// Consecutive days meeting the threshold. Today counts if already done; otherwise count from yesterday.
+function streak(scoreFn, threshold) {
+  let d = new Date(), n = 0;
+  if (scoreFn(d) < threshold) d = addDays(d, -1);
+  while (scoreFn(d) >= threshold && n < 3650) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+function bestStreak(scoreFn, threshold, store) {
+  const keys = Object.keys(store).sort();
+  if (!keys.length) return 0;
+  let d = parseKey(keys[0]), end = new Date(), best = 0, cur = 0;
+  while (d <= end) {
+    if (scoreFn(d) >= threshold) { cur++; best = Math.max(best, cur); } else cur = 0;
+    d = addDays(d, 1);
+  }
+  return best;
+}
+
+const KITCHEN_OK = 0.8;   // a "clean kitchen day" = 80%+ of steps
+const WORKOUT_OK = 0.6;   // a "workout day" = 60%+ of exercises
+
+function totalPoints() {
+  let p = 0;
+  for (const rec of Object.values(state.fitness)) {
+    p += 10 * Object.values(rec.ex || {}).filter(Boolean).length;
+    p += 5 * Object.values(rec.habits || {}).filter(Boolean).length;
+    if ((rec.water || 0) >= WATER_GOAL) p += 5;
+  }
+  p += 5 * state.weights.length;
+  return p;
+}
+
+function weightsSorted() { return [...state.weights].sort((a, b) => a.date.localeCompare(b.date)); }
+function weightLost() {
+  const w = weightsSorted();
+  return w.length >= 2 ? round1(w[0].value - w[w.length - 1].value) : 0;
+}
+
+function toast(msg) {
+  const t = $("#toast");
+  t.textContent = msg; t.hidden = false;
+  t.style.animation = "none"; void t.offsetWidth; t.style.animation = "";
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => (t.hidden = true), 3200);
+}
+
+function ring(p, color, label) {
+  return `<div class="ring" style="--p:${p};--c:${color}" role="img" aria-label="${esc(label)}: ${p}%">
+    <span>${p}%<small>${esc(label)}</small></span></div>`;
+}
+
+/* =====================================================================
+   Charts (hand-built SVG, with hover tooltips and a table view)
+   ===================================================================== */
+
+const tip = $("#tooltip");
+function showTip(html, x, y) { tip.innerHTML = html; tip.hidden = false; tip.style.left = x + "px"; tip.style.top = y + "px"; }
+function hideTip() { tip.hidden = true; }
+
+// Bar path with 4px rounded top corners, square at the baseline.
+function barPath(x, y, w, h, r = 4) {
+  if (h <= 0) return "";
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+// data: [{ label, value (0..1), title }]
+function barChart(data, color, caption) {
+  const W = 560, H = 190, padL = 36, padB = 26, padT = 10, padR = 4;
+  const ih = H - padT - padB, iw = W - padL - padR, slot = iw / data.length, bw = Math.min(44, slot - 10);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(caption)}"><g class="grid">`;
+  for (const t of [0, 0.5, 1]) {
+    const y = padT + ih - t * ih;
+    s += `<line x1="${padL}" x2="${W - padR}" y1="${y}" y2="${y}"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end">${t * 100}%</text>`;
+  }
+  s += `</g>`;
+  data.forEach((d, i) => {
+    const x = padL + i * slot + (slot - bw) / 2, h = Math.max(d.value > 0 ? 3 : 0, d.value * ih), y = padT + ih - h;
+    s += `<path d="${barPath(x, y, bw, h)}" fill="${color}"/>`;
+    s += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(d.label)}</text>`;
+    s += `<rect class="hit" x="${padL + i * slot}" y="${padT}" width="${slot}" height="${ih}" fill="transparent" data-tip="${esc(d.title)}"/>`;
+  });
+  s += `</svg>`;
+  const rows = data.map(d => `<tr><td>${esc(d.label)}</td><td>${pct(d.value)}%</td></tr>`).join("");
+  return `<div class="chart bar-chart">${s}</div>
+    <details class="table-view"><summary>Show as table</summary><table><tr><th>Day</th><th>Done</th></tr>${rows}</table></details>`;
+}
+
+function wireBarTips(root) {
+  root.querySelectorAll(".bar-chart .hit").forEach(r => {
+    r.addEventListener("pointermove", e => showTip(r.dataset.tip, e.clientX, e.clientY));
+    r.addEventListener("pointerleave", hideTip);
+  });
+}
+
+function weightChart() {
+  const pts = weightsSorted(), unit = state.settings.unit, goal = Number(state.settings.goalWeight) || null;
+  if (pts.length < 2) return `<p class="muted small">Log your weight on two or more days to see your progress line here.</p>`;
+  const W = 560, H = 220, padL = 40, padR = 70, padT = 12, padB = 26;
+  const t0 = parseKey(pts[0].date).getTime(), t1 = parseKey(pts[pts.length - 1].date).getTime();
+  let lo = Math.min(...pts.map(p => p.value)), hi = Math.max(...pts.map(p => p.value));
+  if (goal) { lo = Math.min(lo, goal); hi = Math.max(hi, goal); }
+  lo = Math.floor(lo - 1); hi = Math.ceil(hi + 1);
+  const X = t => padL + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - padL - padR);
+  const Y = v => padT + (hi - v) / (hi - lo) * (H - padT - padB);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Weight over time"><g class="grid">`;
+  const step = Math.max(1, Math.ceil((hi - lo) / 4));
+  for (let v = lo; v <= hi; v += step) s += `<line x1="${padL}" x2="${W - padR}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${padL - 6}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  s += `</g>`;
+  s += `<text x="${padL}" y="${H - 6}">${esc(fmtShort(parseKey(pts[0].date)))}</text>`;
+  s += `<text x="${W - padR}" y="${H - 6}" text-anchor="end">${esc(fmtShort(parseKey(pts[pts.length - 1].date)))}</text>`;
+  if (goal) s += `<line x1="${padL}" x2="${W - padR}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--text-2)" stroke-dasharray="4 4"/>
+    <text x="${W - padR + 6}" y="${Y(goal) + 4}">Goal ${goal}</text>`;
+  const coords = pts.map(p => [X(parseKey(p.date).getTime()), Y(p.value)]);
+  s += `<polyline fill="none" stroke="var(--orange)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${coords.map(c => c.join(",")).join(" ")}"/>`;
+  const [lx, ly] = coords[coords.length - 1];
+  s += `<circle cx="${lx}" cy="${ly}" r="5" fill="var(--orange)" stroke="var(--surface)" stroke-width="2"/>`;
+  s += `<text x="${lx + 9}" y="${ly + 4}" style="fill:var(--text);font-weight:700">${pts[pts.length - 1].value} ${esc(unit)}</text>`;
+  s += `<line class="xhair" x1="0" x2="0" y1="${padT}" y2="${H - padB}" stroke="var(--text-2)" visibility="hidden"/>`;
+  s += `<circle class="hl" r="5" fill="var(--orange)" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>`;
+  s += `<rect class="hover" x="${padL}" y="${padT}" width="${W - padL - padR}" height="${H - padT - padB}" fill="transparent"/>`;
+  s += `</svg>`;
+  const rows = pts.map(p => `<tr><td>${esc(fmtDay(parseKey(p.date)))}</td><td>${p.value} ${esc(unit)}</td></tr>`).join("");
+  weightChart.coords = coords; weightChart.pts = pts;
+  return `<div class="chart weight-chart">${s}</div>
+    <details class="table-view"><summary>Show as table</summary><table><tr><th>Date</th><th>Weight</th></tr>${rows}</table></details>`;
+}
+
+function wireWeightChart(root) {
+  const box = root.querySelector(".weight-chart"); if (!box) return;
+  const svg = box.querySelector("svg"), hover = svg.querySelector(".hover"), xh = svg.querySelector(".xhair"), hl = svg.querySelector(".hl");
+  const { coords, pts } = weightChart, unit = state.settings.unit;
+  hover.addEventListener("pointermove", e => {
+    const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+    const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+    let best = 0;
+    coords.forEach((c, i) => { if (Math.abs(c[0] - p.x) < Math.abs(coords[best][0] - p.x)) best = i; });
+    const [cx, cy] = coords[best];
+    xh.setAttribute("x1", cx); xh.setAttribute("x2", cx); xh.setAttribute("visibility", "visible");
+    hl.setAttribute("cx", cx); hl.setAttribute("cy", cy); hl.setAttribute("visibility", "visible");
+    const scr = svg.createSVGPoint(); scr.x = cx; scr.y = cy;
+    const s = scr.matrixTransform(svg.getScreenCTM());
+    showTip(`<b>${pts[best].value} ${esc(unit)}</b> · ${esc(fmtDay(parseKey(pts[best].date)))}`, s.x, s.y);
+  });
+  hover.addEventListener("pointerleave", () => { xh.setAttribute("visibility", "hidden"); hl.setAttribute("visibility", "hidden"); hideTip(); });
+}
+
+function last7(scoreFn, okLabel) {
+  const out = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = addDays(new Date(), -i), v = scoreFn(d);
+    out.push({ label: i === 0 ? "Today" : d.toLocaleDateString(undefined, { weekday: "short" }), value: v,
+      title: `<b>${pct(v)}%</b> · ${esc(fmtDay(d))}${v >= okLabel ? " ✅" : ""}` });
+  }
+  return out;
+}
+
+/* =====================================================================
+   Views
+   ===================================================================== */
+
+function viewHome() {
+  const s = state.settings, now = new Date(), h = now.getHours();
+  const greet = h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+  const kp = pct(kitchenScore(now)), fp = pct(fitnessScore(now));
+  const ks = streak(kitchenScore, KITCHEN_OK), fs = streak(fitnessScore, WORKOUT_OK);
+  const quote = QUOTES[dayIndex(now) % QUOTES.length];
+  const ktip = KITCHEN_TIPS[dayIndex(now) % KITCHEN_TIPS.length];
+  return `
+  <section class="hero home">
+    <div>
+      <h1>${greet}, family! 👋</h1>
+      <p class="muted">${esc(now.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" }))}</p>
+      <p>A healthy home is built one small habit at a time. Check in every day!</p>
+    </div>
+  </section>
+  <div class="grid-2">
+    <a class="card person" href="#kitchen">
+      ${ring(kp, "var(--green)", "today")}
+      <div>
+        <h2>🍳 ${esc(s.momName)}'s Clean Kitchen</h2>
+        <p class="muted small">${kp === 100 ? "Perfect today, thank you! 🌟" : "Today's hygiene checklist"}</p>
+        <p class="small">🔥 ${ks}-day clean streak</p>
+      </div>
+    </a>
+    <a class="card person" href="#fitness">
+      ${ring(fp, "var(--orange)", "today")}
+      <div>
+        <h2>💪 ${esc(s.brotherName)}'s Training</h2>
+        <p class="muted small">Today: ${esc(workoutFor(now).title)}</p>
+        <p class="small">🔥 ${fs}-day workout streak · ⭐ ${totalPoints()} pts</p>
+      </div>
+    </a>
+  </div>
+  <div class="grid-2">
+    <div class="card"><h2>✨ Quote of the day</h2><p class="quote">“${esc(quote)}”</p></div>
+    <div class="card"><h2>💡 Kitchen tip of the day</h2><p>${esc(ktip)}</p></div>
+  </div>`;
+}
+
+function viewKitchen() {
+  const s = state.settings, now = new Date(), key = dayKey(now), rec = state.kitchen[key] || {};
+  const score = kitchenScore(now), p = pct(score);
+  const ks = streak(kitchenScore, KITCHEN_OK), best = bestStreak(kitchenScore, KITCHEN_OK, state.kitchen);
+  let weekOk = 0; for (let i = 0; i < 7; i++) if (kitchenScore(addDays(now, -i)) >= KITCHEN_OK) weekOk++;
+  const groups = [...new Set([...KITCHEN_GROUPS, ...s.kitchenItems.map(i => i.group)])];
+  const lists = groups.map(g => {
+    const items = s.kitchenItems.filter(i => i.group === g);
+    if (!items.length) return "";
+    return `<h3 class="group-title">${esc(g)}</h3><ul class="checks">${items.map(i => `
+      <li class="${rec[i.id] ? "done" : ""}">
+        <div class="check-row">
+          <label><input type="checkbox" id="kc-${esc(i.id)}" data-kitchen="${esc(i.id)}" ${rec[i.id] ? "checked" : ""}>
+            <span class="txt">${esc(i.text)}</span></label>
+          ${i.tip ? `<button class="btn ghost small" data-why="${esc(i.id)}" aria-expanded="false" aria-controls="why-${esc(i.id)}">Why?</button>` : ""}
+        </div>
+        ${i.tip ? `<div class="why" id="why-${esc(i.id)}" hidden>💡 ${esc(i.tip)}</div>` : ""}
+      </li>`).join("")}</ul>`;
+  }).join("");
+  const msg = p === 100 ? "🌟 Perfect! Every step done today. Thank you!" :
+              p >= 80 ? "👏 Great job! Almost everything done." :
+              p > 0 ? "👍 Good start, keep going!" : "Tick each step as you do it today.";
+  return `
+  <div class="kitchen-page" style="display:grid;gap:16px">
+  <section class="hero kitchen">
+    <div>
+      <h1>🍳 ${esc(s.momName)}'s Clean Kitchen</h1>
+      <p>Clean hands, clean food, healthy family. ${esc(msg)}</p>
+      ${s.momNote ? `<p class="note" style="--accent:var(--green)">${esc(s.momNote)}</p>` : ""}
+    </div>
+    ${ring(p, "var(--green)", "today")}
+  </section>
+  <div class="stats">
+    <div class="stat"><div class="v">🔥 ${ks}</div><div class="l">day clean streak</div></div>
+    <div class="stat"><div class="v">🏆 ${best}</div><div class="l">best streak</div></div>
+    <div class="stat"><div class="v">✅ ${weekOk}/7</div><div class="l">clean days this week</div></div>
+  </div>
+  <div class="card">
+    <div class="row" style="margin-bottom:12px"><h2 style="margin:0">✅ Today's checklist</h2><span class="spacer"></span>
+      <span class="muted small">${esc(fmtDay(now))}</span></div>
+    ${lists || `<p class="muted">No checklist items. Add some in Settings.</p>`}
+  </div>
+  <div class="grid-2">
+    <div class="card"><h2>📊 Last 7 days</h2>${barChart(last7(kitchenScore, KITCHEN_OK), "var(--green)", "Kitchen checklist completion, last 7 days")}
+      <p class="muted small" style="margin-top:6px">A day counts as "clean" at ${pct(KITCHEN_OK)}% or more.</p></div>
+    <div class="card"><h2>💡 Tip of the day</h2><p>${esc(KITCHEN_TIPS[dayIndex(now) % KITCHEN_TIPS.length])}</p>
+      <h3 style="margin-top:16px">The 4 golden rules</h3>
+      <ul class="plain small" style="margin-top:6px">
+        <li><b>Clean:</b> wash hands, surfaces and food</li>
+        <li><b>Separate:</b> keep raw meat away from other food</li>
+        <li><b>Cook:</b> cook food all the way through</li>
+        <li><b>Chill:</b> refrigerate leftovers within 2 hours</li>
+      </ul></div>
+  </div>
+  </div>`;
+}
+
+function badgeList() {
+  const pts = totalPoints(), lost = weightLost();
+  const bestW = bestStreak(fitnessScore, WORKOUT_OK, state.fitness);
+  const anyWorkout = Object.values(state.fitness).some(r => Object.values(r.ex || {}).some(Boolean));
+  const hydrated = Object.values(state.fitness).some(r => (r.water || 0) >= WATER_GOAL);
+  const allHabits = Object.values(state.fitness).some(r => HABITS.every(h => r.habits && r.habits[h.id]));
+  const u = state.settings.unit;
+  return [
+    { e: "👟", n: "First Step", d: "Finish your first exercise", ok: anyWorkout },
+    { e: "💧", n: "Hydrated", d: `Drink ${WATER_GOAL} glasses in a day`, ok: hydrated },
+    { e: "🥗", n: "Clean Eater", d: "All healthy habits in one day", ok: allHabits },
+    { e: "🔥", n: "On Fire", d: "3-day workout streak", ok: bestW >= 3 },
+    { e: "⚡", n: "Unstoppable", d: "7-day workout streak", ok: bestW >= 7 },
+    { e: "🦾", n: "Iron Will", d: "30-day workout streak", ok: bestW >= 30 },
+    { e: "📉", n: "First Win", d: `Lose 1 ${u}`, ok: lost >= 1 },
+    { e: "🎯", n: "Big Change", d: `Lose 5 ${u}`, ok: lost >= 5 },
+    { e: "🏅", n: "Ten Down", d: `Lose 10 ${u}`, ok: lost >= 10 },
+    { e: "⭐", n: "500 Club", d: "Earn 500 points", ok: pts >= 500 },
+    { e: "🌟", n: "1000 Club", d: "Earn 1,000 points", ok: pts >= 1000 },
+    { e: "👑", n: "Legend", d: "Earn 3,000 points", ok: pts >= 3000 }
+  ];
+}
+
+function viewFitness() {
+  const s = state.settings, now = new Date(), rec = fitnessRec(now), w = workoutFor(now);
+  const p = pct(fitnessScore(now)), pts = totalPoints();
+  const lvl = Math.floor(pts / POINTS_PER_LEVEL), into = pts % POINTS_PER_LEVEL;
+  const lvlName = LEVELS[Math.min(lvl, LEVELS.length - 1)];
+  const fs = streak(fitnessScore, WORKOUT_OK), best = bestStreak(fitnessScore, WORKOUT_OK, state.fitness);
+  const quote = QUOTES[(dayIndex(now) + 5) % QUOTES.length];
+  const ws = weightsSorted(), unit = s.unit, goal = Number(s.goalWeight) || null;
+  const cur = ws.length ? ws[ws.length - 1].value : null, start = ws.length ? ws[0].value : null;
+  const lost = weightLost();
+  let goalHtml = "";
+  if (goal && cur != null && start != null && start > goal) {
+    const prog = Math.max(0, Math.min(1, (start - cur) / (start - goal)));
+    goalHtml = `<div style="margin:10px 0 4px" class="row small"><b>${pct(prog)}% to goal</b><span class="spacer"></span>
+      <span class="muted">${round1(Math.max(0, cur - goal))} ${esc(unit)} to go</span></div>
+      <div class="bar"><i style="width:${pct(prog)}%"></i></div>`;
+  }
+  const badges = badgeList(), earned = badges.filter(b => b.ok).length;
+  return `
+  <div class="fitness-page" style="display:grid;gap:16px">
+  <section class="hero fitness">
+    <div>
+      <h1>💪 ${esc(s.brotherName)}'s Training Zone</h1>
+      <p><b>Level ${lvl + 1} · ${esc(lvlName)}</b> · ⭐ ${pts} points</p>
+      <div style="margin-top:8px;max-width:320px"><div class="bar"><i style="width:${pct(into / POINTS_PER_LEVEL)}%"></i></div>
+        <p class="small muted" style="margin-top:4px">${POINTS_PER_LEVEL - into} points to Level ${lvl + 2}</p></div>
+      <p class="quote" style="margin-top:10px">“${esc(quote)}”</p>
+      ${s.brotherNote ? `<p class="note" style="--accent:var(--orange)">${esc(s.brotherNote)}</p>` : ""}
+    </div>
+    ${ring(p, "var(--orange)", "workout")}
+  </section>
+  <div class="stats">
+    <div class="stat"><div class="v">🔥 ${fs}</div><div class="l">day workout streak</div></div>
+    <div class="stat"><div class="v">🏆 ${best}</div><div class="l">best streak</div></div>
+    <div class="stat"><div class="v">${lost > 0 ? "📉 " + lost : "–"}</div><div class="l">${esc(unit)} lost so far</div></div>
+    <div class="stat"><div class="v">🏅 ${earned}/${badges.length}</div><div class="l">badges earned</div></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h2>🏋️ Today: ${esc(w.title)}</h2>
+      <p class="muted small" style="margin:-6px 0 10px">+10 points for each exercise</p>
+      <ul class="checks">${w.items.map(i => `
+        <li class="${rec.ex && rec.ex[i.id] ? "done" : ""}"><div class="check-row">
+          <label><input type="checkbox" id="fx-${i.id}" data-ex="${i.id}" ${rec.ex && rec.ex[i.id] ? "checked" : ""}>
+            <span><span class="txt">${esc(i.name)}</span><span class="detail">${esc(i.detail)}</span></span></label>
+          ${i.secs ? `<button class="btn ghost" data-timer="${i.secs}" data-tname="${esc(i.name)}" aria-label="Start ${esc(i.name)} timer">⏱️</button>` : ""}
+        </div></li>`).join("")}</ul>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="card" id="timer-card">
+        <h2>⏱️ Timer</h2>
+        <div class="timer-face" id="timer-face">00:00</div>
+        <div class="timer-label" id="timer-label">Tap ⏱️ next to an exercise, or pick a time</div>
+        <div class="row" style="justify-content:center;margin-top:8px">
+          <button class="btn" data-preset="30">30s</button><button class="btn" data-preset="60">1 min</button>
+          <button class="btn" data-preset="300">5 min</button><button class="btn" data-preset="1800">30 min</button>
+        </div>
+        <div class="row" style="justify-content:center;margin-top:8px">
+          <button class="btn primary" id="timer-toggle">Start</button><button class="btn" id="timer-reset">Reset</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>💧 Water</h2>
+        <div class="row water-row">
+          <button class="btn round" data-water="-1" aria-label="One glass less">−</button>
+          <div class="glasses" aria-label="${rec.water || 0} of ${WATER_GOAL} glasses">${Array.from({ length: WATER_GOAL }, (_, i) => `<span class="${i < (rec.water || 0) ? "on" : ""}">🥛</span>`).join("")}</div>
+          <button class="btn round" data-water="1" aria-label="One glass more">+</button>
+        </div>
+        <p class="small muted" style="margin-top:6px">${rec.water || 0} / ${WATER_GOAL} glasses${(rec.water || 0) >= WATER_GOAL ? " · +5 points 🎉" : ""}</p>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>🥗 Healthy habits today</h2>
+    <p class="muted small" style="margin:-6px 0 10px">+5 points each. Losing weight happens mostly in the kitchen!</p>
+    <ul class="checks">${HABITS.map(h => `
+      <li class="${rec.habits && rec.habits[h.id] ? "done" : ""}"><div class="check-row">
+        <label><input type="checkbox" id="fh-${h.id}" data-habit="${h.id}" ${rec.habits && rec.habits[h.id] ? "checked" : ""}>
+          <span class="txt">${h.emoji} ${esc(h.text)}</span></label></div></li>`).join("")}</ul>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h2>⚖️ Weight</h2>
+      <form id="weight-form" class="row">
+        <label class="field"><span>Date</span><input type="date" name="date" value="${dayKey(now)}" max="${dayKey(now)}" required></label>
+        <label class="field"><span>Weight (${esc(unit)})</span><input type="number" name="value" step="0.1" min="20" max="400" inputmode="decimal" required style="width:110px"></label>
+        <button class="btn primary" style="align-self:end">Save</button>
+      </form>
+      <p class="small muted" style="margin:8px 0">Weigh in once a week, same day and time (e.g. Monday morning before breakfast). Weight goes up and down day to day, so the trend is what matters.</p>
+      ${cur != null ? `<p><b>Now:</b> ${cur} ${esc(unit)} · <b>Start:</b> ${start} ${esc(unit)}${goal ? ` · <b>Goal:</b> ${goal} ${esc(unit)}` : ` · <a href="#settings">set a goal</a>`}</p>` : ""}
+      ${goalHtml}
+      <div style="margin-top:12px">${weightChart()}</div>
+      ${ws.length ? `<button class="btn ghost small" id="undo-weight" style="margin-top:6px">Delete last entry</button>` : ""}
+    </div>
+    <div class="card"><h2>📊 Workouts, last 7 days</h2>${barChart(last7(fitnessScore, WORKOUT_OK), "var(--orange)", "Workout completion, last 7 days")}
+      <p class="muted small" style="margin-top:6px">A day counts toward the streak at ${pct(WORKOUT_OK)}% or more.</p></div>
+  </div>
+  <div class="card">
+    <h2>🏅 Badges</h2>
+    <div class="badges">${badges.map(b => `<div class="badge ${b.ok ? "" : "locked"}"><span class="e">${b.e}</span><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div>`).join("")}</div>
+  </div>
+  <div class="card">
+    <h2>📅 Weekly plan</h2>
+    <div class="grid-2">${[1, 2, 3, 4, 5, 6, 0].map(d => `<div><h3>${new Date(2024, 0, 7 + d).toLocaleDateString(undefined, { weekday: "long" })}${d === now.getDay() ? " · today" : ""}</h3>
+      <p class="small muted">${esc(WORKOUTS[d].title)}: ${WORKOUTS[d].items.map(i => esc(i.name)).join(", ")}</p></div>`).join("")}</div>
+    <p class="small muted" style="margin-top:12px">⚠️ Start slowly. If anything hurts (not just feels tiring), stop and rest. It's a good idea to see a doctor before starting a new exercise plan.</p>
+  </div>
+  </div>`;
+}
+
+function viewSettings() {
+  const s = state.settings;
+  const groups = [...new Set([...KITCHEN_GROUPS, ...s.kitchenItems.map(i => i.group)])];
+  return `
+  <section class="hero home"><div><h1>⚙️ Settings</h1><p>Personalize the site for your family.</p></div></section>
+  <form class="card" id="settings-form" style="display:grid;gap:12px">
+    <h2>👪 Family</h2>
+    <div class="grid-2">
+      <label class="field"><span>Mom's name</span><input type="text" name="momName" value="${esc(s.momName)}" maxlength="30"></label>
+      <label class="field"><span>Brother's name</span><input type="text" name="brotherName" value="${esc(s.brotherName)}" maxlength="30"></label>
+      <label class="field"><span>Weight unit</span><select name="unit"><option value="kg" ${s.unit === "kg" ? "selected" : ""}>kg</option><option value="lb" ${s.unit === "lb" ? "selected" : ""}>lb</option></select></label>
+      <label class="field"><span>Goal weight</span><input type="number" name="goalWeight" step="0.1" min="20" max="400" value="${s.goalWeight ?? ""}"></label>
+    </div>
+    <label class="field"><span>Message for Mom (shown on the kitchen page)</span><textarea name="momNote" rows="2" maxlength="200">${esc(s.momNote)}</textarea></label>
+    <label class="field"><span>Message for Brother (shown on the fitness page)</span><textarea name="brotherNote" rows="2" maxlength="200">${esc(s.brotherNote)}</textarea></label>
+    <div><button class="btn primary">Save</button></div>
+  </form>
+  <div class="card editor">
+    <h2>🍳 Kitchen checklist items</h2>
+    <p class="muted small" style="margin-bottom:10px">Add steps that matter in your kitchen, or remove ones you don't need.</p>
+    <ul>${s.kitchenItems.map(i => `<li><span>${esc(i.text)} <span class="muted small">· ${esc(i.group)}</span></span>
+      <button class="btn ghost danger" data-del-item="${esc(i.id)}" aria-label="Remove ${esc(i.text)}">✕</button></li>`).join("")}</ul>
+    <form id="add-item" class="row" style="margin-top:12px">
+      <input type="text" name="text" placeholder="New step, e.g. Wash the rice 3 times" required maxlength="100" style="flex:1 1 220px">
+      <select name="group">${groups.map(g => `<option>${esc(g)}</option>`).join("")}</select>
+      <button class="btn primary">Add</button>
+    </form>
+    <button class="btn ghost small" id="restore-items" style="margin-top:8px">Restore default checklist</button>
+  </div>
+  <div class="card">
+    <h2>💾 Backup</h2>
+    <p class="muted small" style="margin-bottom:10px">Progress is saved in this browser on this device. Download a backup to keep it safe or move it to another phone.</p>
+    <div class="row">
+      <button class="btn" id="export">⬇️ Download backup</button>
+      <label class="btn">⬆️ Restore backup<input type="file" id="import" accept="application/json,.json" hidden></label>
+      <span class="spacer"></span>
+      <button class="btn danger" id="reset">Erase all data</button>
+    </div>
+  </div>`;
+}
+
+/* =====================================================================
+   Timer
+   ===================================================================== */
+
+const timer = { total: 0, left: 0, running: false, id: null, label: "" };
+function fmtTime(s) { return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; }
+function drawTimer() {
+  const f = $("#timer-face"), l = $("#timer-label"), b = $("#timer-toggle");
+  if (!f) return;
+  f.textContent = fmtTime(timer.left);
+  if (timer.label) l.textContent = timer.label;
+  b.textContent = timer.running ? "Pause" : "Start";
+}
+function setTimer(secs, label) { stopTimer(); timer.total = timer.left = secs; timer.label = label || ""; drawTimer(); }
+function stopTimer() { clearInterval(timer.id); timer.running = false; }
+function beep() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(t => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.25, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + t + 0.2);
+      o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.2);
+    });
+  } catch (e) { /* audio not available */ }
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+}
+function toggleTimer() {
+  if (timer.running) { stopTimer(); drawTimer(); return; }
+  if (timer.left <= 0) return;
+  timer.running = true;
+  timer.id = setInterval(() => {
+    timer.left--;
+    if (timer.left <= 0) { timer.left = 0; stopTimer(); beep(); toast("⏱️ Time's up! Great work! 💪"); }
+    drawTimer();
+  }, 1000);
+  drawTimer();
+}
+
+/* =====================================================================
+   Router & events
+   ===================================================================== */
+
+const VIEWS = { home: viewHome, kitchen: viewKitchen, fitness: viewFitness, settings: viewSettings };
+
+function render() {
+  const route = (location.hash || "#home").slice(1);
+  const view = VIEWS[route] ? route : "home";
+  const focusId = document.activeElement && document.activeElement.id;
+  const app = $("#app");
+  app.innerHTML = VIEWS[view]();
+  document.querySelectorAll("nav.tabs a").forEach(a => { if (a.getAttribute("href") === "#" + view) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  wireBarTips(app); wireWeightChart(app); drawTimer();
+  if (focusId) { const el = document.getElementById(focusId); if (el) el.focus({ preventScroll: true }); }
+  hideTip();
+}
+
+let lastRoute = null;
+window.addEventListener("hashchange", () => { render(); if (lastRoute !== location.hash) window.scrollTo(0, 0); lastRoute = location.hash; });
+
+document.addEventListener("change", e => {
+  const t = e.target, now = new Date(), key = dayKey(now);
+  if (t.dataset.kitchen) {
+    const before = kitchenScore(now);
+    const rec = state.kitchen[key] || (state.kitchen[key] = {});
+    if (t.checked) rec[t.dataset.kitchen] = true; else delete rec[t.dataset.kitchen];
+    save(); render();
+    const after = kitchenScore(now);
+    if (after === 1 && before < 1) toast(`🌟 Perfect clean kitchen today! Thank you, ${state.settings.momName}!`);
+    else if (after >= KITCHEN_OK && before < KITCHEN_OK) toast("👏 That's a clean kitchen day!");
+  } else if (t.dataset.ex || t.dataset.habit) {
+    const before = fitnessScore(now);
+    const rec = state.fitness[key] || (state.fitness[key] = { ex: {}, habits: {}, water: 0 });
+    const bucket = t.dataset.ex ? (rec.ex ||= {}) : (rec.habits ||= {});
+    const id = t.dataset.ex || t.dataset.habit;
+    if (t.checked) bucket[id] = true; else delete bucket[id];
+    save(); render();
+    const after = fitnessScore(now);
+    if (after === 1 && before < 1) toast(`🏆 Workout complete! You're a champion, ${state.settings.brotherName}!`);
+    else if (t.checked) toast(t.dataset.ex ? "+10 points! 💪" : "+5 points! 🥗");
+  } else if (t.id === "import" && t.files[0]) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (!data || typeof data !== "object" || !data.settings) throw new Error("bad");
+        localStorage.setItem(STORE_KEY, JSON.stringify(data));
+        state = loadState(); render(); toast("✅ Backup restored");
+      } catch (err) { toast("❌ That file isn't a valid backup"); }
+    };
+    reader.readAsText(t.files[0]);
+  }
+});
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("button, [data-why]");
+  if (!t) return;
+  if (t.dataset.why) {
+    const box = document.getElementById("why-" + t.dataset.why);
+    box.hidden = !box.hidden; t.setAttribute("aria-expanded", String(!box.hidden));
+  } else if (t.dataset.timer) {
+    setTimer(Number(t.dataset.timer), t.dataset.tname);
+    toggleTimer();
+    $("#timer-card").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } else if (t.dataset.preset) {
+    setTimer(Number(t.dataset.preset), "");
+  } else if (t.id === "timer-toggle") {
+    toggleTimer();
+  } else if (t.id === "timer-reset") {
+    setTimer(timer.total, timer.label);
+  } else if (t.dataset.water) {
+    const key = dayKey(), rec = state.fitness[key] || (state.fitness[key] = { ex: {}, habits: {}, water: 0 });
+    const was = rec.water || 0;
+    rec.water = Math.max(0, Math.min(WATER_GOAL + 4, was + Number(t.dataset.water)));
+    save(); render();
+    if (was < WATER_GOAL && rec.water >= WATER_GOAL) toast("💧 Water goal reached! +5 points");
+  } else if (t.id === "undo-weight") {
+    const ws = weightsSorted(); const last = ws[ws.length - 1];
+    if (last && confirm(`Delete ${last.value} ${state.settings.unit} on ${fmtDay(parseKey(last.date))}?`)) {
+      state.weights = state.weights.filter(w => w !== last); save(); render();
+    }
+  } else if (t.dataset.delItem) {
+    state.settings.kitchenItems = state.settings.kitchenItems.filter(i => i.id !== t.dataset.delItem); save(); render();
+  } else if (t.id === "restore-items") {
+    if (confirm("Restore the default kitchen checklist? Custom items will be removed.")) {
+      state.settings.kitchenItems = DEFAULT_KITCHEN.map(i => ({ ...i })); save(); render(); toast("✅ Default checklist restored");
+    }
+  } else if (t.id === "export") {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `family-health-backup-${dayKey()}.json`;
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  } else if (t.id === "reset") {
+    if (confirm("Erase ALL progress and settings on this device? This can't be undone.")) {
+      state = freshState(); save(); render(); toast("Data erased");
+    }
+  }
+});
+
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  const f = e.target, data = Object.fromEntries(new FormData(f));
+  if (f.id === "weight-form") {
+    const value = round1(Number(data.value));
+    if (!value) return;
+    state.weights = state.weights.filter(w => w.date !== data.date);
+    state.weights.push({ date: data.date, value });
+    save(); render();
+    const ws = weightsSorted();
+    toast(ws.length > 1 && ws[ws.length - 1].value < ws[ws.length - 2].value ? "📉 Going down! Amazing work! +5 points" : "✅ Weight saved. +5 points. Keep going!");
+  } else if (f.id === "settings-form") {
+    const s = state.settings;
+    s.momName = data.momName.trim() || "Mom";
+    s.brotherName = data.brotherName.trim() || "Brother";
+    s.unit = data.unit;
+    s.goalWeight = data.goalWeight ? round1(Number(data.goalWeight)) : null;
+    s.momNote = data.momNote.trim();
+    s.brotherNote = data.brotherNote.trim();
+    save(); render(); toast("✅ Settings saved");
+  } else if (f.id === "add-item") {
+    state.settings.kitchenItems.push({ id: "c" + Date.now().toString(36), group: data.group, text: data.text.trim(), tip: "" });
+    save(); render(); toast("✅ Step added");
+  }
+});
+
+// Re-render after midnight so a new day starts with a fresh checklist.
+let renderedDay = dayKey();
+setInterval(() => { if (dayKey() !== renderedDay) { renderedDay = dayKey(); render(); } }, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && dayKey() !== renderedDay) { renderedDay = dayKey(); render(); } });
+
+render();
+</script>
+</body>
+</html>
