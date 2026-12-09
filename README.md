@@ -12,6 +12,9 @@ Open `index.html` in any browser (phone or computer). No installation, no accoun
 - Daily score, clean-day streak, and a 7-day chart
 - A kitchen tip of the day and a personal thank-you message from the family
 - You can add your own steps or remove steps in **Settings**
+- 🆕 **Question of the day**: a short food-safety quiz with the answer explained
+- 🆕 **Weekly deep clean** list (fridge, cutting boards, sponge, towels…), resets every Monday
+- 🆕 **Rewards** earned with clean kitchen days (e.g. 7 days = the family cooks dinner for Mom)
 
 ### 💪 Brother's Training Zone
 - A **beginner-friendly workout for each day of the week** (walking, bodyweight strength, cardio, rest day)
@@ -19,9 +22,24 @@ Open `index.html` in any browser (phone or computer). No installation, no accoun
 - **Healthy-habit checklist** (no sugary drinks, vegetables, no late snacks, sleep) and a **water tracker**
 - **Weight log** with a progress chart and a goal bar
 - **Points, levels, badges and streaks** to stay motivated, plus a quote of the day and a message from the family
+- 🆕 **Guided workout**: one exercise at a time, with how-to steps, a timer, rest breaks and automatic check-off
+- 🆕 **"How?"** instructions for every exercise
+- 🆕 **Smart food swaps** and the plate rule
+- 🆕 **Rewards** earned with points (e.g. 300 points = choose the movie for family night)
+
+### 🏠 Home (new in version 2)
+- **Still to do today** list for the whole family
+- **Monthly calendar** for both Mom and brother
+- **📤 Share to family chat** button that sends today's progress to WhatsApp or other apps
+
+### Also new in version 2
+- Forgot to tick something? Switch to **Yesterday** on the kitchen or fitness checklist
+- **Install as an app** and use offline when the site is hosted online (e.g. GitHub Pages)
+- Data from version 1 carries over automatically
 
 ### ⚙️ Settings
-- Names, goal weight, kg/lb, and personal messages
+- Names, goal weight, kg/lb, rest time between exercises, and personal messages
+- Add or remove rewards
 - Edit the kitchen checklist
 - Download and restore a backup (data is stored in the browser on each device)
 
