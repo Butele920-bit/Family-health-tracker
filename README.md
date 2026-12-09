@@ -37,8 +37,16 @@ Open `index.html` in any browser (phone or computer). No installation, no accoun
 - **Install as an app** and use offline when the site is hosted online (e.g. GitHub Pages)
 - Data from version 1 carries over automatically
 
+### New in version 3
+- 🔗 **Family sync**: tap *Send my progress* in Settings and send it in the family chat. Whoever opens it gets that progress merged into their phone, so one phone can show the whole family. Nothing is uploaded anywhere.
+- ⏰ **Daily reminders**: adds repeating reminders to the phone's own calendar (kitchen checklist, workout, Saturday deep clean, Monday weigh-in), so they work even when the site is closed.
+- 🔤 **A+ button** for bigger text, and 🔊 **Read aloud** for kitchen tips and the quiz
+- 🗣️ **Voice coach** in the guided workout: announces each exercise, rest breaks and when he's halfway
+- 📶 **Workout levels** (Easy → Normal → Strong). The site suggests leveling up after 10 workout days in 2 weeks.
+- 🏅 **Badges for Mom** and a **This week vs last week** report on Home
+
 ### ⚙️ Settings
-- Names, goal weight, kg/lb, rest time between exercises, and personal messages
+- Names, goal weight, kg/lb, workout level, text size, voice coach, rest time between exercises, and personal messages
 - Add or remove rewards
 - Edit the kitchen checklist
 - Download and restore a backup (data is stored in the browser on each device)
@@ -49,3 +57,10 @@ Open `index.html` in any browser (phone or computer). No installation, no accoun
 - To put it online for free, enable **GitHub Pages** for this repo (Settings → Pages → deploy from branch, root folder).
 
 > ⚠️ The workouts are gentle, beginner-level suggestions. Check with a doctor before starting a new exercise or weight-loss plan.
+
+## For developers
+Automated check of the main features (needs Playwright with Chromium):
+
+```
+node tests/smoke.cjs
+```

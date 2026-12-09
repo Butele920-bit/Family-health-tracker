@@ -1,5 +1,5 @@
 // Offline support: serve from the network when possible, fall back to the cached copy.
-const CACHE = "family-health-v2";
+const CACHE = "family-health-v3";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon.svg"];
 
 self.addEventListener("install", e => {

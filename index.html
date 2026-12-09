@@ -52,9 +52,11 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   html { -webkit-text-size-adjust: 100%; }
+  html[data-size="l"] { font-size: 112.5%; }
+  html[data-size="xl"] { font-size: 125%; }
   body {
     margin: 0; background: var(--bg); color: var(--text);
-    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font: 1rem/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     padding-bottom: calc(76px + env(safe-area-inset-bottom));
   }
   a { color: inherit; }
@@ -68,8 +70,7 @@
   /* ---------- Layout ---------- */
   .top {
     position: sticky; top: 0; z-index: 10;
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(8px);
+    background: var(--surface);  /* no backdrop-filter: it would trap the fixed bottom nav inside the header */
     border-bottom: 1px solid var(--border);
   }
   .top-inner { max-width: 960px; margin: 0 auto; display: flex; align-items: center; gap: 16px; padding: 10px 16px; }
@@ -81,7 +82,7 @@
   }
   nav.tabs a[aria-current="page"] { background: var(--surface-2); color: var(--text); }
   @media (max-width: 640px) {
-    .top-inner { justify-content: center; }
+    .top-inner { justify-content: space-between; }
     nav.tabs {
       position: fixed; left: 0; right: 0; bottom: 0; margin: 0; justify-content: space-around;
       background: var(--surface); border-top: 1px solid var(--border);
@@ -158,12 +159,13 @@
   .btn.ghost:hover { background: var(--surface-2); color: var(--text); }
   .btn.danger { color: var(--danger); }
   .btn.round { width: 44px; height: 44px; border-radius: 50%; padding: 0; font-size: 1.3rem; flex: none; }
-  input[type=text], input[type=number], input[type=date], select, textarea {
+  input[type=text], input[type=number], input[type=date], input[type=time], select, textarea {
     border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 8px 12px; min-width: 0;
   }
   textarea { width: 100%; resize: vertical; }
   .field { display: grid; gap: 4px; }
   .field > span { font-size: .85rem; font-weight: 600; color: var(--text-2); }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
   /* Segmented control (Today / Yesterday) */
@@ -268,6 +270,12 @@
   .swaps li span:first-child { color: var(--text-2); text-decoration: line-through; }
   .swaps li span:last-child { font-weight: 600; }
 
+  .report { display: grid; gap: 8px; }
+  .report > div { display: flex; justify-content: space-between; gap: 8px; align-items: center; padding: 8px 12px; background: var(--surface-2); border-radius: 10px; }
+  .trend { font-weight: 700; font-size: .85rem; }
+  .trend.up { color: var(--green); }
+  .trend.down { color: var(--text-2); }
+  #text-size { font-weight: 800; }
   .kitchen-page { --accent: var(--green); }
   .fitness-page { --accent: var(--orange); }
   ul.plain { margin: 0; padding-left: 1.2em; }
@@ -288,11 +296,12 @@
       <a href="#fitness"><span class="ico" aria-hidden="true">💪</span><span>Fitness</span></a>
       <a href="#settings"><span class="ico" aria-hidden="true">⚙️</span><span>Settings</span></a>
     </nav>
+    <button class="btn ghost" id="text-size" aria-label="Change text size">A+</button>
   </div>
 </header>
 
 <main id="app" tabindex="-1"></main>
-<footer>Family Health Home · version 2</footer>
+<footer>Family Health Home · version 3</footer>
 <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-label="Guided workout" hidden></div>
 <div id="tooltip" class="tooltip" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -392,46 +401,71 @@ const QUIZ = [
     why: "Every time hands touch something dirty, germs can move into the food." }
 ];
 
+// Workouts by weekday (0 = Sunday). Numbers grow with the workout level.
+// mins = duration, sets/reps = strength, sets/hold = seconds to hold. fixed = same at every level.
 const WORKOUTS = {
   1: { title: "Walk & Strength", items: [
-    { id: "w1", name: "Warm-up: march in place", detail: "3 minutes, swing your arms", secs: 180 },
-    { id: "w2", name: "Brisk walk", detail: "30 minutes, fast enough that talking is a bit harder", secs: 1800 },
-    { id: "w3", name: "Squats", detail: "2 sets of 10" },
-    { id: "w4", name: "Wall push-ups", detail: "2 sets of 10" },
-    { id: "w5", name: "Plank", detail: "20 seconds, rest, then once more. Knees down is fine", secs: 20 },
-    { id: "w6", name: "Stretch", detail: "5 minutes: legs, back, shoulders", secs: 300 } ] },
+    { id: "w1", name: "Warm-up: march in place", mins: 3, fixed: true, note: "Swing your arms" },
+    { id: "w2", name: "Brisk walk", mins: 30, note: "Fast enough that talking is a bit harder" },
+    { id: "w3", name: "Squats", sets: 2, reps: 10 },
+    { id: "w4", name: "Wall push-ups", sets: 2, reps: 10 },
+    { id: "w5", name: "Plank", sets: 2, hold: 20, note: "Knees down is fine" },
+    { id: "w6", name: "Stretch", mins: 5, fixed: true, note: "Legs, back, shoulders" } ] },
   2: { title: "Cardio Fun", items: [
-    { id: "w1", name: "Warm-up: march in place", detail: "3 minutes", secs: 180 },
-    { id: "w2", name: "Dance or follow a cardio video", detail: "20 minutes. Pick music you love!", secs: 1200 },
-    { id: "w3", name: "Step-ups on a stair", detail: "2 sets of 10 per leg" },
-    { id: "w4", name: "Jumping jacks (or step-jacks)", detail: "3 sets of 20" },
-    { id: "w5", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+    { id: "w1", name: "Warm-up: march in place", mins: 3, fixed: true },
+    { id: "w2", name: "Dance or follow a cardio video", mins: 20, note: "Pick music you love!" },
+    { id: "w3", name: "Step-ups on a stair", sets: 2, reps: 10, side: true },
+    { id: "w4", name: "Jumping jacks (or step-jacks)", sets: 3, reps: 20 },
+    { id: "w5", name: "Stretch", mins: 5, fixed: true } ] },
   3: { title: "Walk & Core", items: [
-    { id: "w1", name: "Brisk walk", detail: "30 minutes", secs: 1800 },
-    { id: "w2", name: "Glute bridges", detail: "2 sets of 12" },
-    { id: "w3", name: "Bird-dog", detail: "2 sets of 8 each side, slow and steady" },
-    { id: "w4", name: "Dead bug", detail: "2 sets of 8 each side" },
-    { id: "w5", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+    { id: "w1", name: "Brisk walk", mins: 30 },
+    { id: "w2", name: "Glute bridges", sets: 2, reps: 12 },
+    { id: "w3", name: "Bird-dog", sets: 2, reps: 8, side: true, note: "Slow and steady" },
+    { id: "w4", name: "Dead bug", sets: 2, reps: 8, side: true },
+    { id: "w5", name: "Stretch", mins: 5, fixed: true } ] },
   4: { title: "Stairs & Strength", items: [
-    { id: "w1", name: "Warm-up: march in place", detail: "3 minutes", secs: 180 },
-    { id: "w2", name: "Stairs up and down", detail: "10 minutes at your own pace", secs: 600 },
-    { id: "w3", name: "Lunges", detail: "2 sets of 8 per leg (hold a wall if needed)" },
-    { id: "w4", name: "Knee push-ups", detail: "2 sets of 8" },
-    { id: "w5", name: "Wall sit", detail: "20 seconds, rest, then once more", secs: 20 },
-    { id: "w6", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+    { id: "w1", name: "Warm-up: march in place", mins: 3, fixed: true },
+    { id: "w2", name: "Stairs up and down", mins: 10, note: "At your own pace" },
+    { id: "w3", name: "Lunges", sets: 2, reps: 8, side: true, note: "Hold a wall if needed" },
+    { id: "w4", name: "Knee push-ups", sets: 2, reps: 8 },
+    { id: "w5", name: "Wall sit", sets: 2, hold: 20 },
+    { id: "w6", name: "Stretch", mins: 5, fixed: true } ] },
   5: { title: "Long Walk", items: [
-    { id: "w1", name: "Brisk walk", detail: "40 minutes. Try a new route!", secs: 2400 },
-    { id: "w2", name: "Squats", detail: "3 sets of 10" },
-    { id: "w3", name: "Plank", detail: "20 seconds × 3, rest between", secs: 20 },
-    { id: "w4", name: "Stretch", detail: "5 minutes", secs: 300 } ] },
+    { id: "w1", name: "Brisk walk", mins: 40, note: "Try a new route!" },
+    { id: "w2", name: "Squats", sets: 3, reps: 10 },
+    { id: "w3", name: "Plank", sets: 3, hold: 20 },
+    { id: "w4", name: "Stretch", mins: 5, fixed: true } ] },
   6: { title: "Active Fun Day", items: [
-    { id: "w1", name: "45 minutes of a sport you enjoy", detail: "Basketball, football, cycling, swimming, badminton…", secs: 2700 },
-    { id: "w2", name: "Stretch", detail: "10 minutes", secs: 600 } ] },
+    { id: "w1", name: "45 minutes of a sport you enjoy", mins: 45, fixed: true, note: "Basketball, football, cycling, swimming, badminton…" },
+    { id: "w2", name: "Stretch", mins: 10, fixed: true } ] },
   0: { title: "Recovery Day", items: [
-    { id: "w1", name: "Easy walk", detail: "20 minutes, relaxed", secs: 1200 },
-    { id: "w2", name: "Stretch", detail: "10 minutes, whole body", secs: 600 },
-    { id: "w3", name: "Set one goal for next week", detail: "Write it down or tell someone" } ] }
+    { id: "w1", name: "Easy walk", mins: 20, note: "Relaxed pace" },
+    { id: "w2", name: "Stretch", mins: 10, fixed: true, note: "Whole body" },
+    { id: "w3", name: "Set one goal for next week", note: "Write it down or tell someone" } ] }
 };
+
+const WORKOUT_LEVELS = {
+  1: { name: "Easy", scale: 1, extraSet: 0 },
+  2: { name: "Normal", scale: 1.3, extraSet: 0 },
+  3: { name: "Strong", scale: 1.6, extraSet: 1 }
+};
+
+function resolveItem(it, level) {
+  const L = WORKOUT_LEVELS[level] || WORKOUT_LEVELS[1];
+  const f = it.fixed ? 1 : L.scale, extra = it.fixed ? 0 : L.extraSet;
+  let detail = "", secs = 0;
+  if (it.mins) {
+    const v = it.mins * f, m = v >= 10 ? Math.round(v / 5) * 5 : Math.round(v);
+    detail = `${m} minutes`; secs = m * 60;
+  } else if (it.hold) {
+    const h = Math.round(it.hold * f / 5) * 5;
+    detail = `${it.sets + extra} × ${h} seconds, rest between`; secs = h;
+  } else if (it.reps) {
+    detail = `${it.sets + extra} sets of ${Math.round(it.reps * f)}${it.side ? " per side" : ""}`;
+  }
+  if (it.note) detail = detail ? `${detail}. ${it.note}` : it.note;
+  return { id: it.id, name: it.name, detail, secs };
+}
 
 const HOWTO = {
   "Warm-up: march in place": ["Stand tall and lift your knees one at a time.", "Swing your arms naturally.", "Breathe steadily. You should feel warm, not tired."],
@@ -521,6 +555,11 @@ function freshState() {
       unit: "kg",
       goalWeight: null,
       restSecs: 30,
+      workoutLevel: 1,
+      textSize: "m",
+      voice: true,
+      remindKitchen: "18:30",
+      remindWorkout: "17:00",
       momNote: "Thank you for cooking for us every day, Mom. A clean kitchen keeps all of us healthy! ❤️",
       brotherNote: "We're proud of you for every workout. Keep going, we believe in you! 💪",
       kitchenItems: DEFAULT_KITCHEN.map(i => ({ ...i })),
@@ -574,6 +613,17 @@ const round1 = n => Math.round(n * 10) / 10;
 const pct = x => Math.round(x * 100);
 const fmtTime = s => s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}` : `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
 
+// Read aloud (tips, quiz) and the guided-workout voice coach.
+const canSpeak = "speechSynthesis" in window;
+function say(text, force) {
+  if (!canSpeak || (!force && !state.settings.voice)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+function applyPrefs() { document.documentElement.dataset.size = state.settings.textSize || "m"; }
+
 // Which day the Kitchen/Fitness checklists are editing: 0 = today, -1 = yesterday.
 let viewOffset = 0;
 const viewDate = () => addDays(new Date(), viewOffset);
@@ -594,7 +644,10 @@ function fitnessRecW(d) {  // writable
   r.ex ||= {}; r.habits ||= {}; r.water ||= 0;
   return r;
 }
-function workoutFor(d) { return WORKOUTS[d.getDay()]; }
+function workoutFor(d) {
+  const w = WORKOUTS[d.getDay()];
+  return { title: w.title, items: w.items.map(i => resolveItem(i, Number(state.settings.workoutLevel) || 1)) };
+}
 function fitnessScore(d) {
   const w = workoutFor(d), rec = fitnessRec(d);
   return w.items.filter(i => rec.ex && rec.ex[i.id]).length / w.items.length;
@@ -618,13 +671,15 @@ function bestStreak(scoreFn, threshold, store) {
   return best;
 }
 
+function dayPoints(rec) {
+  if (!rec) return 0;
+  return 10 * Object.values(rec.ex || {}).filter(Boolean).length
+       + 5 * Object.values(rec.habits || {}).filter(Boolean).length
+       + ((rec.water || 0) >= WATER_GOAL ? 5 : 0);
+}
 function totalPoints() {
   let p = 0;
-  for (const rec of Object.values(state.fitness)) {
-    p += 10 * Object.values(rec.ex || {}).filter(Boolean).length;
-    p += 5 * Object.values(rec.habits || {}).filter(Boolean).length;
-    if ((rec.water || 0) >= WATER_GOAL) p += 5;
-  }
+  for (const rec of Object.values(state.fitness)) p += dayPoints(rec);
   return p + 5 * state.weights.length;
 }
 
@@ -868,6 +923,7 @@ function viewHome() {
     <div class="card"><h2>✨ Quote of the day</h2><p class="quote">“${esc(quote)}”</p>
       <h3 style="margin-top:16px">💡 Kitchen tip</h3><p class="small" style="margin-top:4px">${esc(KITCHEN_TIPS[dayIndex(now) % KITCHEN_TIPS.length])}</p></div>
   </div>
+  ${weekReportCard()}
   <div class="card">
     <div class="card-head"><h2>📅 ${esc(new Date(now.getFullYear(), now.getMonth() + calMonth, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" }))}</h2>
       <span class="spacer"></span>
@@ -902,7 +958,7 @@ function viewKitchen() {
   const qi = dayIndex(now) % QUIZ.length, q = QUIZ[qi], ans = state.quiz[dayKey(now)];
   const answered = Object.values(state.quiz), right = answered.filter(a => a.ok).length;
   const quizHtml = `<div class="card"><h2>🧠 Question of the day</h2>
-    <p><b>${esc(q.q)}</b></p>
+    <div class="row"><p style="flex:1"><b>${esc(q.q)}</b></p>${canSpeak ? `<button class="btn ghost" data-say="${esc(q.q + " " + q.o.map((o, i) => (i + 1) + ". " + o + ".").join(" "))}" aria-label="Read the question aloud">🔊</button>` : ""}</div>
     <div class="quiz-options">${q.o.map((o, i) => {
       let cls = "";
       if (ans) cls = i === q.a ? "right" : (i === ans.pick ? "wrong" : "");
@@ -945,6 +1001,7 @@ function viewKitchen() {
       <p class="muted small" style="margin-top:6px">A day counts as "clean" at ${pct(KITCHEN_OK)}% or more.</p></div>
     ${rewardsCard("mom")}
   </div>
+  ${badgesCard(momBadges())}
   <div class="card"><h2>💡 Tip of the day</h2><p>${esc(KITCHEN_TIPS[dayIndex(now) % KITCHEN_TIPS.length])}</p>
     <h3 style="margin-top:16px">The 4 golden rules</h3>
     <ul class="plain small" style="margin-top:6px">
@@ -967,8 +1024,63 @@ function checkItem(kind, id, text, done, tipText, detail, extra = "") {
       ${tipText ? `<button class="btn ghost small" data-why="${esc(uid)}" aria-expanded="false" aria-controls="why-${esc(uid)}">${kind === "ex" ? "How?" : "Why?"}</button>` : ""}
       ${extra}
     </div>
-    ${tipText ? `<div class="why" id="why-${esc(uid)}" hidden>${Array.isArray(tipText) ? `<ol>${tipText.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : "💡 " + esc(tipText)}</div>` : ""}
+    ${tipText ? `<div class="why" id="why-${esc(uid)}" hidden>${Array.isArray(tipText) ? `<ol>${tipText.map(t => `<li>${esc(t)}</li>`).join("")}</ol>` : "💡 " + esc(tipText)}${canSpeak ? `<div><button class="btn ghost small" data-say="${esc(text + ". " + (Array.isArray(tipText) ? tipText.join(" ") : tipText))}">🔊 Read aloud</button></div>` : ""}</div>` : ""}
   </li>`;
+}
+
+function badgesCard(list) {
+  const earned = list.filter(b => b.ok).length;
+  return `<div class="card"><div class="card-head"><h2>🏅 Badges</h2><span class="spacer"></span><span class="small muted">${earned} of ${list.length} earned</span></div>
+    <div class="badges">${list.map(b => `<div class="badge ${b.ok ? "" : "locked"}"><span class="e">${b.e}</span><b>${esc(b.n)}</b><small>${esc(b.d)}</small>${b.ok ? "" : `<span class="sr-only"> (not yet earned)</span>`}</div>`).join("")}</div></div>`;
+}
+
+function momBadges() {
+  const perfect = Object.keys(state.kitchen).some(k => kitchenScore(parseKey(k)) === 1);
+  const best = bestStreak(kitchenScore, KITCHEN_OK, state.kitchen);
+  const right = Object.values(state.quiz).filter(a => a.ok).length;
+  const deep = Object.values(state.deepClean).some(w => DEEP_CLEAN.every(i => w[i.id]));
+  const total = cleanDaysTotal();
+  return [
+    { e: "✨", n: "Perfect Day", d: "Every step done in one day", ok: perfect },
+    { e: "🔥", n: "On a Roll", d: "3-day clean streak", ok: best >= 3 },
+    { e: "⚡", n: "Clean Week", d: "7-day clean streak", ok: best >= 7 },
+    { e: "👑", n: "Kitchen Queen", d: "30-day clean streak", ok: best >= 30 },
+    { e: "🧠", n: "Quiz Whiz", d: "5 quiz answers right", ok: right >= 5 },
+    { e: "🎓", n: "Food Safety Pro", d: `${QUIZ.length} quiz answers right`, ok: right >= QUIZ.length },
+    { e: "🧽", n: "Deep Cleaner", d: "Finish a weekly deep clean", ok: deep },
+    { e: "🏅", n: "100 Clean Days", d: "100 clean days in total", ok: total >= 100 }
+  ];
+}
+
+function weekReportCard() {
+  const now = new Date(), mon = parseKey(weekKey(now)), soFar = (now.getDay() + 6) % 7 + 1;
+  const days = (start, n) => Array.from({ length: n }, (_, i) => addDays(start, i));
+  const thisW = days(mon, soFar), lastW = days(addDays(mon, -7), 7);
+  const count = (list, fn, th) => list.filter(d => fn(d) >= th).length;
+  const pts = list => list.reduce((sum, d) => sum + dayPoints(state.fitness[dayKey(d)]), 0);
+  const water = list => list.reduce((sum, d) => sum + ((state.fitness[dayKey(d)] || {}).water || 0), 0);
+  const rows = [
+    [`🍳 ${state.settings.momName}: clean kitchen days`, count(thisW, kitchenScore, KITCHEN_OK), count(lastW, kitchenScore, KITCHEN_OK)],
+    [`💪 ${state.settings.brotherName}: workout days`, count(thisW, fitnessScore, WORKOUT_OK), count(lastW, fitnessScore, WORKOUT_OK)],
+    ["⭐ Points earned", pts(thisW), pts(lastW)],
+    ["💧 Glasses of water", water(thisW), water(lastW)]
+  ];
+  return `<div class="card"><h2>📈 This week vs last week</h2><div class="report">${rows.map(([label, a, b]) => {
+    const diff = a - b;
+    const trend = diff > 0 ? `<span class="trend up">▲ ${diff}</span>` : diff < 0 ? `<span class="trend down">▼ ${-diff}</span>` : `<span class="trend down">=</span>`;
+    return `<div><span>${esc(label)}</span><span><b>${a}</b> <span class="muted small">vs ${b}</span> ${trend}</span></div>`;
+  }).join("")}</div>
+  <p class="small muted" style="margin-top:8px">This week so far (${soFar} of 7 days) compared with all of last week.</p></div>`;
+}
+
+function levelBanner() {
+  const lvl = Number(state.settings.workoutLevel) || 1;
+  if (viewOffset || lvl >= 3) return "";
+  let n = 0;
+  for (let i = 0; i < 14; i++) if (fitnessScore(addDays(new Date(), -i)) >= WORKOUT_OK) n++;
+  if (n < 10) return "";
+  return `<div class="banner" style="margin-bottom:12px">🚀 ${n} workout days in the last 2 weeks! Ready for <b>${WORKOUT_LEVELS[lvl + 1].name}</b> level?
+    <button class="btn primary small" data-levelup style="margin-left:6px">Level up</button></div>`;
 }
 
 function badgeList() {
@@ -1036,8 +1148,9 @@ function viewFitness() {
   </div>
   <div class="grid-2">
     <div class="card">
-      <div class="card-head"><h2>🏋️ ${esc(w.title)}</h2><span class="spacer"></span>${daySwitch()}</div>
+      <div class="card-head"><h2>🏋️ ${esc(w.title)}</h2><span class="small muted">${esc((WORKOUT_LEVELS[state.settings.workoutLevel] || WORKOUT_LEVELS[1]).name)} level</span><span class="spacer"></span>${daySwitch()}</div>
       ${viewOffset ? `<p class="banner" style="margin-bottom:12px">✏️ Filling in yesterday (${esc(fmtDay(d))})</p>` : ""}
+      ${levelBanner()}
       ${viewOffset ? "" : `<button class="btn primary big" data-guide style="margin-bottom:12px">${allDone ? "🔁 Do it again" : p > 0 ? "▶️ Continue guided workout" : "▶️ Start guided workout"}</button>`}
       <p class="muted small" style="margin:0 0 10px">+10 points per exercise. Tap <b>How?</b> to see how to do it.</p>
       <ul class="checks">${w.items.map(i => checkItem("ex", i.id, i.name, rec.ex && rec.ex[i.id], HOWTO[i.name], i.detail,
@@ -1099,10 +1212,7 @@ function viewFitness() {
   </div>
   <div class="grid-2">
     ${rewardsCard("brother")}
-    <div class="card">
-      <h2>🏅 Badges</h2>
-      <div class="badges">${badges.map(b => `<div class="badge ${b.ok ? "" : "locked"}"><span class="e">${b.e}</span><b>${esc(b.n)}</b><small>${esc(b.d)}</small></div>`).join("")}</div>
-    </div>
+    ${badgesCard(badges)}
   </div>
   <div class="card">
     <h2>📅 Weekly plan</h2>
@@ -1129,6 +1239,11 @@ function viewSettings() {
       <label class="field"><span>Goal weight</span><input type="number" name="goalWeight" step="0.1" min="20" max="400" value="${s.goalWeight ?? ""}"></label>
       <label class="field"><span>Rest between exercises (guided workout)</span><select name="restSecs">
         ${[15, 30, 45, 60, 90].map(n => `<option value="${n}" ${Number(s.restSecs) === n ? "selected" : ""}>${n} seconds</option>`).join("")}</select></label>
+      <label class="field"><span>Workout level</span><select name="workoutLevel">
+        ${[1, 2, 3].map(n => `<option value="${n}" ${Number(s.workoutLevel) === n ? "selected" : ""}>${n} · ${WORKOUT_LEVELS[n].name}</option>`).join("")}</select></label>
+      <label class="field"><span>Text size</span><select name="textSize">
+        ${[["m", "Normal"], ["l", "Large"], ["xl", "Extra large"]].map(([v, t]) => `<option value="${v}" ${s.textSize === v ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="row" style="align-self:end;gap:8px"><input type="checkbox" name="voice" ${s.voice ? "checked" : ""} style="width:22px;height:22px"> 🔊 Voice coach in guided workouts</label>
     </div>
     <label class="field"><span>Message for Mom (shown on the kitchen page)</span><textarea name="momNote" rows="2" maxlength="200">${esc(s.momNote)}</textarea></label>
     <label class="field"><span>Message for Brother (shown on the fitness page)</span><textarea name="brotherNote" rows="2" maxlength="200">${esc(s.brotherNote)}</textarea></label>
@@ -1157,6 +1272,29 @@ function viewSettings() {
       <button class="btn primary">Add</button>
     </form>
     <button class="btn ghost small" id="restore-items" style="margin-top:8px">Restore default checklist</button>
+  </div>
+  <div class="card">
+    <h2>🔗 Family sync</h2>
+    <p class="muted small" style="margin-bottom:10px">Each phone saves its own progress. To see everyone's progress on one phone, tap <b>Send my progress</b> and send it in your family chat. The person who receives it opens the link, or pastes the code below. Nothing is uploaded anywhere.</p>
+    <button class="btn primary" id="sync-send">📤 Send my progress</button>
+    <label class="field" style="margin-top:14px"><span>Paste a progress code from the family</span><textarea id="sync-in" rows="3" placeholder="FHH1:…"></textarea></label>
+    <div style="margin-top:8px"><button class="btn" id="sync-merge">📥 Add their progress</button></div>
+  </div>
+  <div class="card">
+    <h2>⏰ Daily reminders</h2>
+    <p class="muted small" style="margin-bottom:10px">Adds repeating reminders to the phone's calendar app, so it reminds you every day even when this site is closed. Do this on each person's own phone.</p>
+    <div class="grid-2">
+      <div class="stack" style="gap:8px">
+        <label class="field"><span>🍳 ${esc(s.momName)}: kitchen checklist at</span><input type="time" id="rem-kitchen" value="${esc(s.remindKitchen)}"></label>
+        <button class="btn" data-ics="mom">📅 Add ${esc(s.momName)}'s reminders</button>
+        <p class="small muted">Daily checklist + Saturday deep clean</p>
+      </div>
+      <div class="stack" style="gap:8px">
+        <label class="field"><span>💪 ${esc(s.brotherName)}: workout at</span><input type="time" id="rem-workout" value="${esc(s.remindWorkout)}"></label>
+        <button class="btn" data-ics="brother">📅 Add ${esc(s.brotherName)}'s reminders</button>
+        <p class="small muted">Daily workout + Monday weigh-in</p>
+      </div>
+    </div>
   </div>
   <div class="card">
     <h2>💾 Backup</h2>
@@ -1231,6 +1369,7 @@ function startGuide() {
 
 function closeGuide() {
   clearInterval(guide.tick); guide.running = false;
+  if (canSpeak) speechSynthesis.cancel();
   ov.hidden = true; ov.innerHTML = ""; document.body.style.overflow = "";
   if (guide.wake) { guide.wake.release().catch(() => {}); guide.wake = null; }
   render();
@@ -1242,14 +1381,20 @@ function enterExercise() {
   const ex = guide.list[guide.i];
   guide.phase = "ex"; guide.left = ex.secs || 0; guide.running = false;
   drawGuide();
+  say(`${ex.name}. ${ex.detail}`);
 }
 
 function completeExercise() {
   const ex = guide.list[guide.i], rec = fitnessRecW(guide.date);
   if (!rec.ex[ex.id]) { rec.ex[ex.id] = true; guide.earned += 10; save(); }
-  if (guide.i >= guide.list.length - 1) { guide.phase = "done"; guide.running = false; beep(4); drawGuide(); return; }
+  if (guide.i >= guide.list.length - 1) {
+    guide.phase = "done"; guide.running = false; beep(4); drawGuide();
+    say(`Workout complete! Amazing job, ${state.settings.brotherName}!`);
+    return;
+  }
   guide.phase = "rest"; guide.left = Number(state.settings.restSecs) || 30; guide.running = true;
   drawGuide();
+  say(`Great job! Rest for ${guide.left} seconds. Next up: ${guide.list[guide.i + 1].name}.`);
 }
 
 function nextExercise() { guide.i++; enterExercise(); }
@@ -1257,6 +1402,8 @@ function nextExercise() { guide.i++; enterExercise(); }
 function guideTick() {
   if (!guide.running || guide.left <= 0) return;
   guide.left--;
+  const cur = guide.list[guide.i];
+  if (guide.phase === "ex" && cur.secs >= 60 && guide.left === Math.floor(cur.secs / 2)) say("Halfway there. Keep going!");
   if (guide.left <= 3 && guide.left > 0 && guide.phase === "rest") beep(1);
   if (guide.left === 0) {
     beep();
@@ -1270,6 +1417,7 @@ function drawGuide() {
   const n = guide.list.length, ex = guide.list[guide.i];
   const bar = `<div class="bar"><i style="width:${pct((guide.i + (guide.phase === "ex" ? 0 : 1)) / n)}%"></i></div>`;
   const close = `<div class="row"><b>💪 ${esc(guide.title)}</b><span class="spacer"></span>
+    ${canSpeak ? `<button class="btn ghost" data-g="voice" aria-label="Voice coach ${state.settings.voice ? "on" : "off"}">${state.settings.voice ? "🔊" : "🔇"}</button>` : ""}
     <button class="btn ghost" data-g="close" aria-label="Close guided workout">✕ Close</button></div>`;
   let body = "";
   if (guide.phase === "ex") {
@@ -1308,6 +1456,7 @@ ov.addEventListener("click", e => {
   const b = e.target.closest("[data-g]"); if (!b) return;
   const a = b.dataset.g, ex = guide.list[guide.i];
   if (a === "close") closeGuide();
+  else if (a === "voice") { state.settings.voice = !state.settings.voice; save(); if (!state.settings.voice && canSpeak) speechSynthesis.cancel(); drawGuide(); }
   else if (a === "toggle") { guide.running = !guide.running; if (guide.left <= 0) guide.left = ex.secs; drawGuide(); }
   else if (a === "done") completeExercise();
   else if (a === "skip") {
@@ -1337,6 +1486,149 @@ async function shareProgress() {
 }
 
 /* =====================================================================
+   Family sync: progress travels as a code/link through the family chat
+   ===================================================================== */
+
+function bytesToB64(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function b64ToBytes(str) {
+  str = str.replace(/-/g, "+").replace(/_/g, "/");
+  while (str.length % 4) str += "=";
+  const bin = atob(str), out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+async function pipeBytes(bytes, stream) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+async function encodeSync(obj) {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) return "FHH1:" + bytesToB64(await pipeBytes(bytes, new CompressionStream("deflate-raw")));
+  return "FHH0:" + bytesToB64(bytes);
+}
+async function decodeSync(text) {
+  try { text = decodeURIComponent(text); } catch (e) { /* keep as is */ }
+  const m = String(text).match(/FHH([01]):([A-Za-z0-9_-]+)/);
+  if (!m) throw new Error("no code");
+  let bytes = b64ToBytes(m[2]);
+  if (m[1] === "1") bytes = await pipeBytes(bytes, new DecompressionStream("deflate-raw"));
+  const data = JSON.parse(new TextDecoder().decode(bytes));
+  if (!data || typeof data !== "object") throw new Error("bad data");
+  return data;
+}
+
+// Adds what's new; never removes anything already on this phone.
+function mergeSync(d) {
+  const isDay = k => /^\d{4}-\d{2}-\d{2}$/.test(k), isId = k => /^[a-z0-9]{1,40}$/i.test(k);
+  let n = 0;
+  const unionDays = (dst, src) => {
+    for (const [k, rec] of Object.entries(src || {})) {
+      if (!isDay(k) || !rec || typeof rec !== "object") continue;
+      const t = dst[k] || (dst[k] = {});
+      for (const [id, v] of Object.entries(rec)) if (isId(id) && v && !t[id]) { t[id] = true; n++; }
+    }
+  };
+  unionDays(state.kitchen, d.kitchen);
+  unionDays(state.deepClean, d.deepClean);
+  for (const [k, a] of Object.entries(d.quiz || {})) {
+    if (isDay(k) && a && typeof a === "object" && !state.quiz[k]) { state.quiz[k] = { pick: Number(a.pick), ok: !!a.ok }; n++; }
+  }
+  for (const [k, rec] of Object.entries(d.fitness || {})) {
+    if (!isDay(k) || !rec || typeof rec !== "object") continue;
+    const t = state.fitness[k] || (state.fitness[k] = { ex: {}, habits: {}, water: 0 });
+    t.ex ||= {}; t.habits ||= {};
+    for (const b of ["ex", "habits"]) for (const [id, v] of Object.entries(rec[b] || {})) if (isId(id) && v && !t[b][id]) { t[b][id] = true; n++; }
+    const w = Math.min(50, Number(rec.water) || 0);
+    if (w > (t.water || 0)) { t.water = w; n++; }
+  }
+  for (const w of Array.isArray(d.weights) ? d.weights : []) {
+    if (w && isDay(w.date) && Number.isFinite(w.value) && !state.weights.some(x => x.date === w.date)) { state.weights.push({ date: w.date, value: w.value }); n++; }
+  }
+  for (const id of Array.isArray(d.claimed) ? d.claimed : []) {
+    const r = state.settings.rewards.find(x => x.id === id);
+    if (r && !r.claimed) r.claimed = true;
+  }
+  save();
+  return n;
+}
+
+async function sendSync() {
+  const payload = { kitchen: state.kitchen, deepClean: state.deepClean, quiz: state.quiz, fitness: state.fitness, weights: state.weights,
+    claimed: state.settings.rewards.filter(r => r.claimed).map(r => r.id) };
+  const code = await encodeSync(payload);
+  const online = location.protocol.startsWith("http");
+  const text = online
+    ? `🏡 My Family Health progress (${fmtDay(new Date())}). Open this link to add it to your phone:\n${location.origin}${location.pathname}#sync=${code}`
+    : `🏡 My Family Health progress (${fmtDay(new Date())}). Copy this whole message into Settings → Family sync:\n${code}`;
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; } catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(text); toast("📋 Copied! Paste it in your family chat"); }
+  catch (e) { window.prompt("Copy this and send it in your family chat:", text); }
+}
+
+function syncResultToast(n) {
+  toast(n ? `✅ Added ${n} new check-ins from the family` : "Nothing new. This phone already has all of it.");
+}
+
+async function mergeFromBox() {
+  const box = $("#sync-in");
+  if (!box || !box.value.trim()) { toast("Paste a progress code first"); return; }
+  try { const n = mergeSync(await decodeSync(box.value)); box.value = ""; render(); syncResultToast(n); }
+  catch (e) { toast("❌ That code didn't work. Copy the whole message and try again."); }
+}
+
+async function handleSyncLink() {
+  const code = location.hash.slice("#sync=".length);
+  history.replaceState(null, "", location.pathname + location.search + "#home");
+  render();
+  try {
+    const data = await decodeSync(code);
+    if (confirm("Add the family progress from this link to this phone?")) { const n = mergeSync(data); render(); syncResultToast(n); }
+  } catch (e) { toast("❌ That sync link didn't work"); }
+}
+
+/* =====================================================================
+   Calendar reminders (.ics file the phone's calendar app imports)
+   ===================================================================== */
+
+function downloadFile(name, text, type) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+function downloadIcs(who) {
+  const s = state.settings, mom = who === "mom";
+  const input = $(mom ? "#rem-kitchen" : "#rem-workout");
+  const time = (input && input.value) || (mom ? s.remindKitchen : s.remindWorkout) || "18:00";
+  if (mom) s.remindKitchen = time; else s.remindWorkout = time;
+  save();
+  const [hh, mm] = time.split(":");
+  const today = new Date(), ymd = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const link = location.protocol.startsWith("http") ? "\\n" + location.href.split("#")[0] : "";
+  const event = (id, start, title, desc, rule) => [
+    "BEGIN:VEVENT", `UID:${id}-${Date.now()}@family-health-home`, `DTSTAMP:${stamp}`, `DTSTART:${start}`, "DURATION:PT15M",
+    `RRULE:${rule}`, `SUMMARY:${title}`, `DESCRIPTION:${desc}${link}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, "TRIGGER:PT0M", "END:VALARM", "END:VEVENT"];
+  const nextDay = dow => addDays(today, (dow - today.getDay() + 7) % 7);
+  const events = mom
+    ? [...event("kitchen", `${ymd(today)}T${hh}${mm}00`, "🍳 Kitchen checklist", "Open Family Health Home and tick today's kitchen steps.", "FREQ=DAILY"),
+       ...event("deepclean", `${ymd(nextDay(6))}T100000`, "🧽 Weekly deep clean", "Fridge, cutting boards, sponge, towels. See the list in Family Health Home.", "FREQ=WEEKLY;BYDAY=SA")]
+    : [...event("workout", `${ymd(today)}T${hh}${mm}00`, "💪 Workout time!", "Open Family Health Home and start today's guided workout.", "FREQ=DAILY"),
+       ...event("weighin", `${ymd(nextDay(1))}T073000`, "⚖️ Weekly weigh-in", "Weigh in before breakfast and log it in Family Health Home.", "FREQ=WEEKLY;BYDAY=MO")];
+  const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Family Health Home//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"].join("\r\n");
+  downloadFile(`${mom ? "kitchen" : "workout"}-reminders.ics`, ics, "text/calendar");
+  toast("📅 Open the downloaded file to add the reminders to your calendar", 5000);
+}
+
+/* =====================================================================
    Router & events
    ===================================================================== */
 
@@ -1347,6 +1639,7 @@ function render() {
   const view = VIEWS[route] ? route : "home";
   const focusId = document.activeElement && document.activeElement.id;
   const open = [...document.querySelectorAll(".why:not([hidden])")].map(el => el.id);
+  applyPrefs();
   const app = $("#app");
   app.innerHTML = VIEWS[view]();
   document.querySelectorAll("nav.tabs a").forEach(a => {
@@ -1362,7 +1655,10 @@ function render() {
   hideTip();
 }
 
-window.addEventListener("hashchange", () => { viewOffset = 0; render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => {
+  if (location.hash.startsWith("#sync=")) { handleSyncLink(); return; }
+  viewOffset = 0; render(); window.scrollTo(0, 0);
+});
 
 document.addEventListener("change", e => {
   const t = e.target;
@@ -1407,6 +1703,21 @@ document.addEventListener("click", e => {
   const t = e.target.closest("button");
   if (!t || t.closest("#overlay")) return;
   const ds = t.dataset;
+  if (t.id === "text-size") {
+    const order = ["m", "l", "xl"], names = { m: "Normal", l: "Large", xl: "Extra large" };
+    state.settings.textSize = order[(order.indexOf(state.settings.textSize) + 1) % order.length];
+    save(); applyPrefs(); toast(`Text size: ${names[state.settings.textSize]}`);
+    return;
+  }
+  if (ds.say) { say(ds.say, true); return; }
+  if (ds.levelup !== undefined) {
+    state.settings.workoutLevel = Math.min(3, (Number(state.settings.workoutLevel) || 1) + 1);
+    save(); render(); toast(`🚀 Level up! Workouts are now ${WORKOUT_LEVELS[state.settings.workoutLevel].name}.`);
+    return;
+  }
+  if (t.id === "sync-send") { sendSync(); return; }
+  if (t.id === "sync-merge") { mergeFromBox(); return; }
+  if (ds.ics) { downloadIcs(ds.ics); return; }
   if (ds.why) {
     const box = document.getElementById("why-" + ds.why);
     box.hidden = !box.hidden; t.setAttribute("aria-expanded", String(!box.hidden));
@@ -1454,10 +1765,7 @@ document.addEventListener("click", e => {
       state.settings.kitchenItems = DEFAULT_KITCHEN.map(i => ({ ...i })); save(); render(); toast("✅ Default checklist restored");
     }
   } else if (t.id === "export") {
-    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `family-health-backup-${dayKey()}.json`;
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadFile(`family-health-backup-${dayKey()}.json`, JSON.stringify(state, null, 2), "application/json");
   } else if (t.id === "reset") {
     if (confirm("Erase ALL progress and settings on this device? This can't be undone.")) {
       state = freshState(); save(); render(); toast("Data erased");
@@ -1485,6 +1793,9 @@ document.addEventListener("submit", e => {
     s.unit = data.unit;
     s.goalWeight = data.goalWeight ? round1(Number(data.goalWeight)) : null;
     s.restSecs = Number(data.restSecs) || 30;
+    s.workoutLevel = Number(data.workoutLevel) || 1;
+    s.textSize = data.textSize || "m";
+    s.voice = !!data.voice;
     s.momNote = data.momNote.trim();
     s.brotherNote = data.brotherNote.trim();
     save(); render(); toast("✅ Settings saved");
@@ -1509,6 +1820,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
 }
 
 render();
+if (location.hash.startsWith("#sync=")) handleSyncLink();
 </script>
 </body>
 </html>
